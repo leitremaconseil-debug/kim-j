@@ -1,6 +1,6 @@
 {
-  "name": "Suivi jours travaillés & kilomètres",
-  "short_name": "Jours & km",
+  "name": "Kim-J — Suivi jours travaillés & kilomètres",
+  "short_name": "Kim-J",
   "description": "Suivi des jours travaillés, kilomètres professionnels et forfait blanchisserie",
   "lang": "fr",
   "start_url": ".",
