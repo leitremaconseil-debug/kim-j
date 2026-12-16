@@ -1,0 +1,347 @@
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <title>Suivi jours & km</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+        background: #f1f5f9;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      body { margin: 0; padding-bottom: 90px; }
+      .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 20px; margin: 0; }
+      .sub { font-size: 12px; color: #64748b; margin: 2px 0 0; }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+      .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+      .card { background: #fff; border-radius: 16px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+      .card .label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #64748b; }
+      .card .value { font-size: 30px; font-weight: 700; }
+      .card .hint { font-size: 11px; color: #94a3b8; }
+      .v-green { color: #059669; } .v-blue { color: #0284c7; }
+      .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+      .nav button { width: 42px; height: 42px; border-radius: 50%; border: none; background: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); cursor: pointer; }
+      .nav .month { font-weight: 600; }
+      .monthcount { text-align: center; font-size: 12px; color: #64748b; margin: 4px 0 12px; }
+      .panel { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+      .dow { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: #94a3b8; margin-bottom: 6px; }
+      .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .day { aspect-ratio: 1; border: none; border-radius: 12px; background: #f1f5f9; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer; }
+      .day.on { background: #10b981; color: #fff; box-shadow: 0 2px 6px rgba(16,185,129,.4); }
+      .tip { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 8px; }
+      .kmrow { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+      .kmrow .d { width: 46px; font-size: 13px; color: #475569; }
+      .kmrow input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 16px; text-align: right; }
+      .kmrow .u { font-size: 13px; color: #94a3b8; width: 24px; }
+      .empty { font-size: 12px; color: #94a3b8; text-align: center; padding: 8px 0; }
+      .btn { display: block; width: 100%; padding: 14px; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+      .btn-dark { background: #0f172a; color: #fff; padding: 10px 14px; font-size: 13px; width: auto; }
+      .btn-green { background: #059669; color: #fff; }
+      .fab { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #f1f5f9 70%, transparent); }
+      .fab .inner { max-width: 480px; margin: 0 auto; }
+      .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+      .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 20px; }
+      .sheet h2 { margin: 0 0 14px; font-size: 18px; display: flex; justify-content: space-between; }
+      .sheet h2 span { cursor: pointer; color: #94a3b8; font-weight: 400; }
+      .sheet label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+      .sheet input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 16px; margin-bottom: 12px; }
+      .note { font-size: 12px; color: #64748b; }
+      .line { display: flex; justify-content: space-between; font-size: 14px; padding: 5px 0; }
+      .line.total { border-top: 1px solid #e2e8f0; margin-top: 6px; padding-top: 10px; align-items: center; font-weight: 700; }
+      .line.total .big { font-size: 24px; color: #059669; }
+      .muted { color: #64748b; } .ded { color: #94a3b8; }
+      .hidden { display: none; }
+      .rtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .rtable th, .rtable td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; }
+      .rtable th { background: #f1f5f9; font-weight: 600; }
+      .rtable td:first-child, .rtable th:first-child { text-align: left; }
+      .rtable tr.total td { font-weight: 700; background: #f8fafc; }
+      .rhead { font-size: 12px; color: #64748b; margin: 0 0 2px; }
+      .rtitle { font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+      .rfoot { font-size: 11px; color: #94a3b8; margin: 10px 0 0; }
+      @media print {
+        body > .wrap, .fab { display: none !important; }
+        .overlay { position: static; background: none; display: block; padding: 0; }
+        .overlay .sheet { border: none; max-width: none; padding: 0; box-shadow: none; }
+        .overlay .btn { display: none !important; }
+        .rtable th, .rtable td { border-color: #64748b; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <h1>Suivi jours &amp; km</h1>
+          <p class="sub" id="yearLabel"></p>
+        </div>
+        <button class="btn btn-dark" onclick="openSettings()">⚙️ Paramétrage</button>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <p class="label">Jours travaillés</p>
+          <p class="value v-green" id="totalDays">0</p>
+          <p class="hint" id="hintDays"></p>
+        </div>
+        <div class="card">
+          <p class="label">Kilomètres pro</p>
+          <p class="value v-blue" id="totalKm">0</p>
+          <p class="hint" id="hintKm"></p>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button onclick="shiftMonth(-1)">‹</button>
+        <span class="month" id="monthLabel"></span>
+        <button onclick="shiftMonth(1)">›</button>
+      </div>
+      <p class="monthcount" id="monthCount"></p>
+
+      <div class="panel">
+        <div class="dow">
+          <div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div><div>D</div>
+        </div>
+        <div class="grid" id="cal"></div>
+        <p class="tip">Touchez un jour pour le marquer comme travaillé</p>
+      </div>
+
+      <div class="panel">
+        <p style="font-size:14px;font-weight:600;margin:0 0 8px">Kilomètres professionnels</p>
+        <div id="kmList"></div>
+      </div>
+    </div>
+
+    <div class="fab">
+      <div class="inner">
+        <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openRecap()">📄 Récapitulatif annuel (justificatif)</button>
+        <button class="btn btn-green" onclick="openForfait()">💰 Forfait final</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="recapOverlay" onclick="closeRecap(event)">
+      <div class="sheet" style="max-height:90vh;overflow-y:auto">
+        <h2>Récapitulatif annuel <span onclick="closeAll()">✕</span></h2>
+        <div id="recapBody"></div>
+        <button class="btn btn-dark" style="margin-top:12px" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="settingsOverlay" onclick="closeSettings(event)">
+      <div class="sheet">
+        <h2>Paramétrage <span onclick="closeAll()">✕</span></h2>
+        <label>Forfait blanchisserie — prix unitaire TTC (€/jour)</label>
+        <input type="number" inputmode="decimal" min="0" step="0.01" id="priceInput" />
+        <p class="note">Un abattement automatique de 30 % est appliqué au calcul du forfait final.</p>
+        <button class="btn btn-dark" style="margin-top:12px" onclick="saveSettings()">Enregistrer</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="forfaitOverlay" onclick="closeForfait(event)">
+      <div class="sheet">
+        <h2 id="forfaitTitle">Forfait final <span onclick="closeAll()">✕</span></h2>
+        <div class="line muted"><span>Jours travaillés cumulés</span><span id="fDays"></span></div>
+        <div class="line muted"><span>Prix unitaire TTC</span><span id="fPrice"></span></div>
+        <div class="line muted"><span>Forfait brut (jours × prix)</span><span id="fBrut"></span></div>
+        <div class="line ded"><span>Abattement 30 %</span><span id="fAbat"></span></div>
+        <div class="line total"><span>Forfait final net</span><span class="big" id="fNet"></span></div>
+        <button class="btn btn-dark" style="margin-top:12px" onclick="closeAll()">Fermer</button>
+      </div>
+    </div>
+
+    <script>
+      var MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+      var KEY = "suivi-jours-km-v1";
+      var today = new Date();
+      var state = { year: today.getFullYear(), month: today.getMonth() };
+      var data = loadData();
+
+      function loadData() {
+        try { var raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+        return { worked: {}, kms: {}, price: "18" };
+      }
+      function saveData() {
+        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+      }
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      function dkey(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
+      function ckey(d) { return dkey(state.year, state.month, d); }
+
+      function shiftMonth(dir) {
+        state.month += dir;
+        if (state.month < 0) { state.month = 11; state.year--; }
+        if (state.month > 11) { state.month = 0; state.year++; }
+        render();
+      }
+
+      function toggleDay(d) {
+        var k = ckey(d);
+        if (data.worked[k]) delete data.worked[k]; else data.worked[k] = true;
+        if (!data.worked[k]) delete data.kms[k];
+        saveData(); render();
+      }
+
+      function setKm(k, v) {
+        var n = parseFloat(v);
+        if (isNaN(n) || n < 0) delete data.kms[k]; else data.kms[k] = n;
+        saveData(); renderTotals();
+      }
+
+      function render() {
+        document.getElementById("yearLabel").textContent = state.year;
+        document.getElementById("monthLabel").textContent = MONTHS[state.month] + " " + state.year;
+        var nb = new Date(state.year, state.month + 1, 0).getDate();
+        var offset = (new Date(state.year, state.month, 1).getDay() + 6) % 7;
+        var cal = document.getElementById("cal");
+        cal.innerHTML = "";
+        for (var i = 0; i < offset; i++) { var e = document.createElement("div"); cal.appendChild(e); }
+        var monthCount = 0;
+        for (var d = 1; d <= nb; d++) {
+          var k = ckey(d);
+          var b = document.createElement("button");
+          b.className = "day" + (data.worked[k] ? " on" : "");
+          b.textContent = d;
+          (function (dd) { b.onclick = function () { toggleDay(dd); }; })(d);
+          cal.appendChild(b);
+          if (data.worked[k]) monthCount++;
+        }
+        document.getElementById("monthCount").textContent =
+          monthCount + " jour" + (monthCount > 1 ? "s" : "") + " ce mois";
+
+        var list = document.getElementById("kmList");
+        list.innerHTML = "";
+        var any = false;
+        for (var d2 = 1; d2 <= nb; d2++) {
+          var k2 = ckey(d2);
+          if (!data.worked[k2]) continue;
+          any = true;
+          var row = document.createElement("div");
+          row.className = "kmrow";
+          var lbl = document.createElement("span");
+          lbl.className = "d";
+          lbl.textContent = pad(d2) + "/" + pad(state.month + 1);
+          var inp = document.createElement("input");
+          inp.type = "number"; inp.inputMode = "decimal"; inp.min = "0"; inp.placeholder = "km";
+          inp.value = data.kms[k2] != null ? data.kms[k2] : "";
+          (function (kk) {
+            inp.oninput = function () { setKm(kk, this.value); };
+            inp.onclick = function () { this.select(); };
+          })(k2);
+          var u = document.createElement("span");
+          u.className = "u"; u.textContent = "km";
+          row.appendChild(lbl); row.appendChild(inp); row.appendChild(u);
+          list.appendChild(row);
+        }
+        if (!any) list.innerHTML = '<p class="empty">Cochez d\'abord des jours travaillés pour saisir les kilomètres.</p>';
+        renderTotals();
+      }
+
+      function renderTotals() {
+        var y = String(state.year);
+        var days = 0, km = 0;
+        for (var k in data.worked) if (k.indexOf(y + "-") === 0) days++;
+        for (var k2 in data.kms) if (k2.indexOf(y + "-") === 0) km += data.kms[k2];
+        document.getElementById("totalDays").textContent = days;
+        document.getElementById("totalKm").textContent = km.toLocaleString("fr-FR");
+        document.getElementById("hintDays").textContent = "cumul " + y;
+        document.getElementById("hintKm").textContent = "km cumulés " + y;
+      }
+
+      function openRecap() {
+        var y = String(state.year);
+        var prefix = y + "-";
+        var months = [];
+        var totDays = 0, totKm = 0;
+        for (var m = 0; m < 12; m++) {
+          var p = y + "-" + pad(m + 1) + "-";
+          var days = 0, km = 0, detail = [];
+          var nb = new Date(y, m + 1, 0).getDate();
+          for (var d = 1; d <= nb; d++) {
+            var k = p + pad(d);
+            if (data.worked[k]) {
+              days++;
+              detail.push(pad(d) + "/" + pad(m + 1) + (data.kms[k] != null ? " (" + data.kms[k] + " km)" : " (0 km)"));
+              km += data.kms[k] != null ? data.kms[k] : 0;
+            }
+          }
+          if (days > 0) months.push({ m: m, days: days, km: km, detail: detail });
+          totDays += days; totKm += km;
+        }
+        var unit = parseFloat(data.price) || 0;
+        var brut = totDays * unit;
+        var html = '<p class="rhead">TRÉMA — Justificatif annuel</p>';
+        html += '<p class="rtitle">Jours travaillés et kilomètres professionnels ' + y + '</p>';
+        html += '<table class="rtable"><tr><th>Mois</th><th>Jours</th><th>Km pro</th><th>Détail des jours travaillés</th></tr>';
+        for (var i = 0; i < months.length; i++) {
+          var mo = months[i];
+          html += '<tr><td>' + MONTHS[mo.m] + '</td><td>' + mo.days + '</td><td>' +
+            mo.km.toLocaleString("fr-FR") + '</td><td style="text-align:left;font-size:11px">' +
+            mo.detail.join(", ") + '</td></tr>';
+        }
+        html += '<tr class="total"><td>Total ' + y + '</td><td>' + totDays + '</td><td>' +
+          totKm.toLocaleString("fr-FR") + '</td><td></td></tr></table>';
+        html += '<table class="rtable" style="margin-top:10px"><tr><th colspan="2">Forfait blanchisserie</th></tr>';
+        html += '<tr><td>Prix unitaire TTC</td><td>' + unit.toFixed(2) + ' €</td></tr>';
+        html += '<tr><td>Forfait brut (' + totDays + ' jours × prix)</td><td>' + brut.toFixed(2) + ' €</td></tr>';
+        html += '<tr><td>Abattement 30 %</td><td>−' + (brut * 0.3).toFixed(2) + ' €</td></tr>';
+        html += '<tr class="total"><td>Forfait final net</td><td>' + (brut * 0.7).toFixed(2) + ' €</td></tr></table>';
+        html += '<p class="rfoot">Document édité le ' + new Date().toLocaleDateString("fr-FR") +
+          ' — cumul annuel : ' + totDays + ' jours travaillés, ' + totKm.toLocaleString("fr-FR") + ' km professionnels.</p>';
+        document.getElementById("recapBody").innerHTML = html;
+        document.getElementById("recapOverlay").classList.remove("hidden");
+      }
+      function closeRecap(ev) { if (ev.target === ev.currentTarget) closeAll(); }
+
+      function openSettings() {
+        document.getElementById("priceInput").value = data.price;
+        document.getElementById("settingsOverlay").classList.remove("hidden");
+      }
+      function saveSettings() {
+        data.price = document.getElementById("priceInput").value;
+        saveData(); closeAll();
+      }
+      function openForfait() {
+        var y = String(state.year);
+        var days = 0;
+        for (var k in data.worked) if (k.indexOf(y + "-") === 0) days++;
+        var unit = parseFloat(data.price) || 0;
+        var brut = days * unit;
+        document.getElementById("forfaitTitle").innerHTML =
+          'Forfait blanchisserie ' + y + ' <span onclick="closeAll()">✕</span>';
+        document.getElementById("fDays").textContent = days;
+        document.getElementById("fPrice").textContent = unit.toFixed(2) + " €";
+        document.getElementById("fBrut").textContent = brut.toFixed(2) + " €";
+        document.getElementById("fAbat").textContent = "−" + (brut * 0.3).toFixed(2) + " €";
+        document.getElementById("fNet").textContent = (brut * 0.7).toFixed(2) + " €";
+        document.getElementById("forfaitOverlay").classList.remove("hidden");
+      }
+      function closeSettings(ev) { if (ev.target === ev.currentTarget) closeAll(); }
+      function closeForfait(ev) { if (ev.target === ev.currentTarget) closeAll(); }
+      function closeAll() {
+        document.getElementById("recapOverlay").classList.add("hidden");
+        document.getElementById("settingsOverlay").classList.add("hidden");
+        document.getElementById("forfaitOverlay").classList.add("hidden");
+      }
+
+      render();
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>
