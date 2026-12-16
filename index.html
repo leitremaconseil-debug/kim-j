@@ -315,11 +315,19 @@
         }
         html += '<tr class="total"><td>Total ' + y + '</td><td>' + totDays + '</td><td>' +
           totKm.toLocaleString("fr-FR") + '</td><td></td></tr></table>';
-        html += '<table class="rtable" style="margin-top:10px"><tr><th colspan="2">Forfait blanchisserie</th></tr>';
-        html += '<tr><td>Prix unitaire TTC</td><td>' + unit.toFixed(2) + ' €</td></tr>';
-        html += '<tr><td>Forfait brut (' + totDays + ' jours × prix)</td><td>' + brut.toFixed(2) + ' €</td></tr>';
-        html += '<tr><td>Abattement 30 %</td><td>−' + (brut * 0.3).toFixed(2) + ' €</td></tr>';
-        html += '<tr class="total"><td>Forfait final net</td><td>' + (brut * 0.7).toFixed(2) + ' €</td></tr></table>';
+        html += '<table class="rtable" style="margin-top:10px"><tr><th colspan="4">Forfait blanchisserie — prix unitaire TTC : ' + unit.toFixed(2).replace(".", ",") + ' €/jour</th></tr>';
+        html += '<tr><th>Mois</th><th>Jours</th><th>Forfait brut</th><th>Forfait net</th></tr>';
+        for (var li = 0; li < months.length; li++) {
+          var lm = months[li];
+          var lbrut = lm.days * unit;
+          html += '<tr><td>' + MONTHS[lm.m] + '</td><td>' + lm.days + '</td><td>' +
+            lbrut.toFixed(2).replace(".", ",") + ' €</td><td>' + (lbrut * 0.7).toFixed(2).replace(".", ",") + ' €</td></tr>';
+        }
+        if (months.length === 0) html += '<tr><td colspan="4">Aucun jour travaillé saisi cette année.</td></tr>';
+        html += '<tr class="total"><td>Total ' + y + ' (' + totDays + ' jours × ' + unit.toFixed(2).replace(".", ",") + ' €)</td><td>' + totDays + '</td><td>' +
+          brut.toFixed(2).replace(".", ",") + ' €</td><td>' + (brut * 0.7).toFixed(2).replace(".", ",") + ' €</td></tr>';
+        html += '<tr><td>Abattement 30 %</td><td></td><td>−' + (brut * 0.3).toFixed(2).replace(".", ",") + ' €</td><td></td></tr>';
+        html += '<tr class="total"><td>Forfait final net</td><td></td><td></td><td>' + (brut * 0.7).toFixed(2).replace(".", ",") + ' €</td></tr></table>';
         html += '<p class="rfoot">Document édité le ' + new Date().toLocaleDateString("fr-FR") +
           ' — cumul annuel : ' + totDays + ' jours travaillés, ' + totKm.toLocaleString("fr-FR") + ' km professionnels.</p>';
         ensureVehicles();
