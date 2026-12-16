@@ -127,6 +127,7 @@
 
     <div class="fab">
       <div class="inner">
+        <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openOdo()">🚗 Relevé compteur</button>
         <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openRecap()">📄 Récapitulatif annuel (justificatif)</button>
         <button class="btn btn-green" onclick="openForfait()">💰 Forfait final</button>
       </div>
@@ -137,6 +138,18 @@
         <h2>Récapitulatif annuel <span onclick="closeAll()">✕</span></h2>
         <div id="recapBody"></div>
         <button class="btn btn-dark" style="margin-top:12px" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="odoOverlay" onclick="closeOdo(event)">
+      <div class="sheet" style="max-height:90vh;overflow-y:auto">
+        <h2>Relevé compteur <span onclick="closeAll()">✕</span></h2>
+        <div id="odoVehicles"></div>
+        <button class="btn btn-dark" style="margin-top:4px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="addVehicle()">＋ Ajouter un véhicule</button>
+        <p class="note" id="odoResult" style="margin-top:12px;font-weight:600"></p>
+        <p class="note">Les relevés sont conservés par année : chaque nouvelle année repart avec ses propres champs.</p>
+        <div id="odoHistory"></div>
+        <button class="btn btn-dark" style="margin-top:12px" onclick="closeAll()">Terminer</button>
       </div>
     </div>
 
@@ -300,10 +313,142 @@
         html += '<tr class="total"><td>Forfait final net</td><td>' + (brut * 0.7).toFixed(2) + ' €</td></tr></table>';
         html += '<p class="rfoot">Document édité le ' + new Date().toLocaleDateString("fr-FR") +
           ' — cumul annuel : ' + totDays + ' jours travaillés, ' + totKm.toLocaleString("fr-FR") + ' km professionnels.</p>';
+        ensureVehicles();
+        var parcouruTot = odoTotal(y);
+        if (parcouruTot > 0 || totKm > 0) {
+          html += "<table class=\"rtable\" style=\"margin-top:10px\">";
+          html += "<tr><th colspan=\"4\">Utilisation professionnelle au 31/12/" + y + "</th></tr>";
+          html += "<tr><th>Véhicule</th><th>1er janvier</th><th>31 décembre</th><th>Parcouru</th></tr>";
+          for (var vi = 0; vi < data.vehicles.length; vi++) {
+            var vv = data.vehicles[vi];
+            var oo = (data.odo[y] || {})[vv.id] || {};
+            if (oo.start == null && oo.end == null) continue;
+            var parcv = (oo.start != null && oo.end != null && oo.end >= oo.start) ? (oo.end - oo.start).toLocaleString("fr-FR") + " km" : "—";
+            html += "<tr><td>" + vv.name + "</td><td>" + (oo.start != null ? oo.start.toLocaleString("fr-FR") : "—") + "</td><td>" + (oo.end != null ? oo.end.toLocaleString("fr-FR") : "—") + "</td><td>" + parcv + "</td></tr>";
+          }
+          html += "<tr class=\"total\"><td>Total parcourus</td><td></td><td></td><td>" + parcouruTot.toLocaleString("fr-FR") + " km</td></tr>";
+          html += "<tr><td>Kilomètres professionnels saisis</td><td></td><td></td><td>" + totKm.toLocaleString("fr-FR") + " km</td></tr>";
+          if (parcouruTot > 0) html += "<tr class=\"total\"><td>Taux d'utilisation professionnelle</td><td></td><td></td><td>" + (totKm / parcouruTot * 100).toFixed(1).replace(".", ",") + " %</td></tr>";
+          html += "</table>";
+        }
         document.getElementById("recapBody").innerHTML = html;
         document.getElementById("recapOverlay").classList.remove("hidden");
       }
       function closeRecap(ev) { if (ev.target === ev.currentTarget) closeAll(); }
+
+      function ensureVehicles() {
+        if (!Array.isArray(data.vehicles) || data.vehicles.length === 0) {
+          data.vehicles = [{ id: "v1", name: "Véhicule 1" }];
+        }
+        if (!data.odo) data.odo = {};
+        for (var yk in data.odo) {
+          if (data.odo[yk] && (data.odo[yk].start != null || data.odo[yk].end != null)) {
+            data.odo[yk] = { v1: { start: data.odo[yk].start, end: data.odo[yk].end } };
+          }
+        }
+      }
+      function odoTotal(y) {
+        var t = 0;
+        for (var i = 0; i < data.vehicles.length; i++) {
+          var o = (data.odo[y] || {})[data.vehicles[i].id];
+          if (o && o.start != null && o.end != null && o.end >= o.start) t += o.end - o.start;
+        }
+        return t;
+      }
+      function kmProYear(y) {
+        var p = y + "-", km = 0;
+        for (var k in data.kms) if (k.indexOf(p) === 0) km += data.kms[k];
+        return km;
+      }
+      function openOdo() {
+        ensureVehicles();
+        renderOdoVehicles();
+        renderOdoResult();
+        document.getElementById("odoOverlay").classList.remove("hidden");
+      }
+      function renderOdoVehicles() {
+        var y = String(state.year);
+        var cont = document.getElementById("odoVehicles");
+        cont.innerHTML = "";
+        for (var i = 0; i < data.vehicles.length; i++) {
+          var v = data.vehicles[i];
+          var o = (data.odo[y] || {})[v.id] || {};
+          var block = document.createElement("div");
+          block.style.marginBottom = "10px";
+          var head = document.createElement("div");
+          head.style.display = "flex";
+          head.style.justifyContent = "space-between";
+          head.style.alignItems = "center";
+          var nm = document.createElement("span");
+          nm.style.fontSize = "13px";
+          nm.style.fontWeight = "600";
+          nm.textContent = v.name;
+          head.appendChild(nm);
+          if (data.vehicles.length > 1) {
+            var del = document.createElement("button");
+            del.textContent = "Supprimer";
+            del.style.cssText = "background:none;border:none;color:#dc2626;font-size:11px;cursor:pointer";
+            (function (id) { del.onclick = function () {
+              data.vehicles = data.vehicles.filter(function (vv) { return vv.id !== id; });
+              saveData(); renderOdoVehicles(); renderOdoResult();
+            }; })(v.id);
+            head.appendChild(del);
+          }
+          block.appendChild(head);
+          var s = document.createElement("input");
+          s.type = "number"; s.inputMode = "numeric"; s.min = "0"; s.placeholder = "Compteur au 1er janvier";
+          s.value = o.start != null ? o.start : "";
+          s.style.cssText = "width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;margin:4px 0";
+          (function (id) { s.oninput = function () { setOdo(id, "start", this.value); }; })(v.id);
+          var e2 = document.createElement("input");
+          e2.type = "number"; e2.inputMode = "numeric"; e2.min = "0"; e2.placeholder = "Compteur au 31 décembre";
+          e2.value = o.end != null ? o.end : "";
+          e2.style.cssText = "width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;margin:4px 0 8px";
+          (function (id) { e2.oninput = function () { setOdo(id, "end", this.value); }; })(v.id);
+          block.appendChild(s);
+          block.appendChild(e2);
+          cont.appendChild(block);
+        }
+      }
+      function setOdo(id, field, val) {
+        var y = String(state.year);
+        if (!data.odo[y]) data.odo[y] = {};
+        if (!data.odo[y][id]) data.odo[y][id] = { start: null, end: null };
+        data.odo[y][id][field] = val === "" ? null : parseFloat(val);
+        saveData(); renderOdoResult();
+      }
+      function addVehicle() {
+        var name = prompt("Nom du véhicule (ex. Clio, Scénic, 2 roues…) :");
+        if (!name) return;
+        var id = "v" + Date.now();
+        data.vehicles.push({ id: id, name: name });
+        saveData(); renderOdoVehicles(); renderOdoResult();
+      }
+      function renderOdoResult() {
+        var y = String(state.year);
+        var tot = odoTotal(y);
+        var pro = kmProYear(y);
+        var res = document.getElementById("odoResult");
+        var hist = document.getElementById("odoHistory");
+        var txt = "Total parcourus en " + y + " (tous véhicules) : " + tot.toLocaleString("fr-FR") + " km — km pro saisis : " + pro.toLocaleString("fr-FR") + " km";
+        if (tot > 0) txt += " — taux d'utilisation pro : " + (pro / tot * 100).toFixed(1).replace(".", ",") + " %";
+        res.textContent = txt;
+        hist.innerHTML = "";
+        var years = Object.keys(data.odo).filter(function (k) { return k !== y && odoTotal(k) > 0; }).sort().reverse();
+        if (years.length > 0) {
+          var h = "<p style=\"font-size:13px;font-weight:600;margin:10px 0 4px\">Années précédentes</p>";
+          h += "<table class=\"rtable\"><tr><th>Année</th><th>Parcouru</th><th>Km pro</th><th>Taux pro</th></tr>";
+          for (var i = 0; i < years.length; i++) {
+            var yy = years[i];
+            var t2 = odoTotal(yy);
+            var p2 = kmProYear(yy);
+            h += "<tr><td>" + yy + "</td><td>" + t2.toLocaleString("fr-FR") + "</td><td>" + p2.toLocaleString("fr-FR") + "</td><td>" + (t2 > 0 ? (p2 / t2 * 100).toFixed(1).replace(".", ",") + " %" : "—") + "</td></tr>";
+          }
+          h += "</table>";
+          hist.innerHTML = h;
+        }
+      }
+      function closeOdo(ev) { if (ev.target === ev.currentTarget) closeAll(); }
 
       function openSettings() {
         document.getElementById("priceInput").value = data.price;
@@ -331,6 +476,7 @@
       function closeSettings(ev) { if (ev.target === ev.currentTarget) closeAll(); }
       function closeForfait(ev) { if (ev.target === ev.currentTarget) closeAll(); }
       function closeAll() {
+        document.getElementById("odoOverlay").classList.add("hidden");
         document.getElementById("recapOverlay").classList.add("hidden");
         document.getElementById("settingsOverlay").classList.add("hidden");
         document.getElementById("forfaitOverlay").classList.add("hidden");
