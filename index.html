@@ -91,6 +91,12 @@
         <button class="btn btn-dark" onclick="openSettings()">⚙️ Paramétrage</button>
       </div>
 
+      <div id="alertBanner" style="display:none;background:#FF7626;color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:13px">
+        <span id="alertMsg"></span>
+        <button style="background:#fff;color:#074D75;border:none;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;margin-top:6px" onclick="openOdo()">Saisir</button>
+        <button style="background:none;border:none;color:#fff;font-size:15px;cursor:pointer;float:right" onclick="dismissAlert()">✕</button>
+      </div>
+
       <div class="cards">
         <div class="card">
           <p class="label">Jours travaillés</p>
@@ -127,7 +133,6 @@
 
     <div class="fab">
       <div class="inner">
-        <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openOdo()">🚗 Relevé compteur</button>
         <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openRecap()">📄 Récapitulatif annuel (justificatif)</button>
         <button class="btn btn-green" onclick="openForfait()">💰 Forfait final</button>
       </div>
@@ -159,6 +164,7 @@
         <label>Forfait blanchisserie — prix unitaire TTC (€/jour)</label>
         <input type="number" inputmode="decimal" min="0" step="0.01" id="priceInput" />
         <p class="note">Un abattement automatique de 30 % est appliqué au calcul du forfait final.</p>
+        <button class="btn btn-dark" style="margin-top:4px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="document.getElementById('settingsOverlay').classList.add('hidden');openOdo()">🚗 Relevé compteur (1er janvier / 31 décembre)</button>
         <button class="btn btn-dark" style="margin-top:12px" onclick="saveSettings()">Enregistrer</button>
       </div>
     </div>
@@ -347,6 +353,13 @@
           }
         }
       }
+      function odoHasReading(y, field) {
+        for (var i = 0; i < data.vehicles.length; i++) {
+          var o = (data.odo[y] || {})[data.vehicles[i].id];
+          if (o && o[field] != null) return true;
+        }
+        return false;
+      }
       function odoTotal(y) {
         var t = 0;
         for (var i = 0; i < data.vehicles.length; i++) {
@@ -359,6 +372,29 @@
         var p = y + "-", km = 0;
         for (var k in data.kms) if (k.indexOf(p) === 0) km += data.kms[k];
         return km;
+      }
+      function renderAlerts() {
+        ensureVehicles();
+        var y = String(new Date().getFullYear());
+        var m = new Date().getMonth();
+        var banner = document.getElementById("alertBanner");
+        var msg = document.getElementById("alertMsg");
+        if (data.alertDismissedYear !== y) data.alertDismissedYear = null;
+        if (data.alertDismissedYear === y) { banner.style.display = "none"; return; }
+        if (!odoHasReading(y, "start")) {
+          msg.textContent = "🚗 Début d'année : pensez à relever le compteur de votre véhicule au premier jour d'utilisation de l'année.";
+          banner.style.display = "block";
+        } else if (m === 11 && !odoHasReading(y, "end")) {
+          msg.textContent = "🚗 Fin d'année : pensez à relever le compteur au 31 décembre pour boucler l'année.";
+          banner.style.display = "block";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+      function dismissAlert() {
+        data.alertDismissedYear = String(new Date().getFullYear());
+        saveData();
+        renderAlerts();
       }
       function openOdo() {
         ensureVehicles();
@@ -415,7 +451,7 @@
         if (!data.odo[y]) data.odo[y] = {};
         if (!data.odo[y][id]) data.odo[y][id] = { start: null, end: null };
         data.odo[y][id][field] = val === "" ? null : parseFloat(val);
-        saveData(); renderOdoResult();
+        saveData(); renderOdoResult(); renderAlerts();
       }
       function addVehicle() {
         var name = prompt("Nom du véhicule (ex. Clio, Scénic, 2 roues…) :");
@@ -483,6 +519,7 @@
       }
 
       render();
+      renderAlerts();
     </script>
     <script>
       if ("serviceWorker" in navigator) {
