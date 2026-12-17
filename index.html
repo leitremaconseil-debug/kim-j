@@ -298,13 +298,13 @@
           var u = document.createElement("span");
           u.className = "u"; u.textContent = "km";
           var tag = document.createElement("span");
-          tag.style.cssText = "flex:none;font-size:11px;font-weight:700;letter-spacing:.5px";
+          tag.style.cssText = "flex:none;width:34px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.5px";
           if (data.dayCab[k2]) {
             tag.textContent = (cabName(data.dayCab[k2]) || "").replace(/[^A-Za-zÀ-ÿ0-9]/g, "").slice(0, 3).toUpperCase();
             tag.style.color = cabColor(data.dayCab[k2]);
             tag.title = cabName(data.dayCab[k2]);
           }
-          row.appendChild(chip); row.appendChild(lbl); row.appendChild(inp); row.appendChild(u); row.appendChild(tag);
+          row.appendChild(chip); row.appendChild(lbl); row.appendChild(tag); row.appendChild(inp); row.appendChild(u);
           list.appendChild(row);
         }
         if (!any) list.innerHTML = '<p class="empty">Cochez d\'abord des jours travaillés pour saisir les kilomètres.</p>';
