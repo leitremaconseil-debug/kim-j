@@ -166,6 +166,7 @@
         <h2>Paramétrage <span onclick="closeAll()">✕</span></h2>
         <label>Forfait blanchisserie — prix unitaire TTC (€/jour)</label>
         <input type="number" inputmode="decimal" min="0" step="0.01" id="priceInput" />
+        <p class="note">Prix pour vêtement + serviette : à ajuster pour la journée.</p>
         <p class="note">Un abattement automatique de 30 % est appliqué au calcul du forfait final.</p>
         <button class="btn btn-dark" style="margin-top:4px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="document.getElementById('settingsOverlay').classList.add('hidden');openOdo()">🚗 Relevé compteur (1er janvier / 31 décembre)</button>
         <button class="btn btn-dark" style="margin-top:12px" onclick="saveSettings()">Enregistrer</button>
@@ -193,7 +194,7 @@
 
       function loadData() {
         try { var raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-        return { worked: {}, kms: {}, price: "18" };
+        return { worked: {}, kms: {}, price: "15" };
       }
       function saveData() {
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
