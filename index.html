@@ -91,7 +91,11 @@
           <h1 style="color:#10b981;font-size:28px">Kim-J</h1>
           <p class="sub" id="yearLabel"></p>
         </div>
-        <button class="btn btn-dark" onclick="openSettings()">⚙️ Paramétrage</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <a href="https://www.google.com/maps/dir/" target="_blank" rel="noopener" aria-label="Itinéraire Google Maps" style="width:44px;height:44px;border-radius:12px;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:22px;border:1px solid #e2e8f0">🗺️</a>
+          <button aria-label="Récapitulatif annuel" onclick="openRecap()" style="width:44px;height:44px;border-radius:12px;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid #e2e8f0;cursor:pointer;padding:0">🖨️</button>
+          <button aria-label="Paramétrage" onclick="openSettings()" style="width:44px;height:44px;border-radius:12px;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid #e2e8f0;cursor:pointer;padding:0">⚙️</button>
+        </div>
       </div>
 
       <div id="alertBanner" style="display:none;background:#FF7626;color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:13px">
@@ -130,13 +134,13 @@
 
       <div class="panel">
         <p style="font-size:14px;font-weight:600;margin:0 0 8px">Kilomètres professionnels</p>
+        <a id="kmArticleLink" href="https://www.leitrema.fr/post/frais-de-v%C3%A9hicule-la-bonne-option" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#074D75;font-weight:600;text-decoration:none;margin:0 0 10px">🛣️ Frais kilométriques : lire l'article</a>
         <div id="kmList"></div>
       </div>
     </div>
 
     <div class="fab">
       <div class="inner">
-        <button class="btn btn-dark" style="margin-bottom:10px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:14px" onclick="openRecap()">📄 Récapitulatif annuel (justificatif)</button>
         <button class="btn btn-green" onclick="openForfait()">💰 Forfait final</button>
       </div>
     </div>
@@ -168,6 +172,10 @@
         <input type="number" inputmode="decimal" min="0" step="0.01" id="priceInput" />
         <p class="note">Prix pour vêtement + serviette : à ajuster pour la journée.</p>
         <p class="note">Un abattement automatique de 30 % est appliqué au calcul du forfait final.</p>
+        <label style="display:block;margin:14px 0 4px">Cabines (couleur par cabinet, 7 maximum)</label>
+        <div id="cabList"></div>
+        <button type="button" class="btn btn-dark" style="margin-top:6px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="addCabinet()">＋ Ajouter un cabinet</button>
+        <p class="note">Dans la liste des jours, touchez la pastille de couleur d'un jour travaillé pour l'affecter à un cabinet.</p>
         <button class="btn btn-dark" style="margin-top:4px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="document.getElementById('settingsOverlay').classList.add('hidden');openOdo()">🚗 Relevé compteur (1er janvier / 31 décembre)</button>
         <button class="btn btn-dark" style="margin-top:12px" onclick="saveSettings()">Enregistrer</button>
       </div>
@@ -193,13 +201,29 @@
       var data = loadData();
 
       function loadData() {
-        try { var raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-        return { worked: {}, kms: {}, price: "15" };
+        try { var raw = localStorage.getItem(KEY); if (raw) { var d = JSON.parse(raw); if (!d.cabinets) d.cabinets = []; if (!d.dayCab) d.dayCab = {}; return d; } } catch (e) {}
+        return { worked: {}, kms: {}, price: "15", cabinets: [], dayCab: {} };
       }
       function saveData() {
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
       }
       function pad(n) { return (n < 10 ? "0" : "") + n; }
+      var CABCOLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#0ea5e9"];
+      function cabColor(id) {
+        for (var i = 0; i < data.cabinets.length; i++) if (data.cabinets[i].id === id) return CABCOLORS[i % 7];
+        return "#10b981";
+      }
+      function cabName(id) {
+        for (var i = 0; i < data.cabinets.length; i++) if (data.cabinets[i].id === id) return data.cabinets[i].name || "Cabinet " + (i + 1);
+        return "";
+      }
+      function cycleCab(k) {
+        if (!data.cabinets.length) return;
+        var cur = -1;
+        for (var i = 0; i < data.cabinets.length; i++) if (data.dayCab[k] === data.cabinets[i].id) cur = i;
+        data.dayCab[k] = data.cabinets[(cur + 1) % data.cabinets.length].id;
+        saveData(); render();
+      }
       function dkey(y, m, d) { return y + "-" + pad(m + 1) + "-" + pad(d); }
       function ckey(d) { return dkey(state.year, state.month, d); }
 
@@ -212,7 +236,8 @@
 
       function toggleDay(d) {
         var k = ckey(d);
-        if (data.worked[k]) delete data.worked[k]; else data.worked[k] = true;
+        if (data.worked[k]) { delete data.worked[k]; delete data.dayCab[k]; }
+        else data.worked[k] = true;
         if (!data.worked[k]) delete data.kms[k];
         saveData(); render();
       }
@@ -236,6 +261,7 @@
           var k = ckey(d);
           var b = document.createElement("button");
           b.className = "day" + (data.worked[k] ? " on" : "");
+          if (data.worked[k] && data.dayCab[k]) b.style.background = cabColor(data.dayCab[k]);
           b.textContent = d;
           (function (dd) { b.onclick = function () { toggleDay(dd); }; })(d);
           cal.appendChild(b);
@@ -256,6 +282,12 @@
           var lbl = document.createElement("span");
           lbl.className = "d";
           lbl.textContent = pad(d2) + "/" + pad(state.month + 1);
+          var chip = document.createElement("button");
+          chip.type = "button";
+          var chipCol = data.dayCab[k2] ? cabColor(data.dayCab[k2]) : "#e2e8f0";
+          chip.style.cssText = "width:22px;height:22px;border-radius:7px;border:1px solid #cbd5e1;background:" + chipCol + ";cursor:pointer;padding:0;flex:none";
+          chip.title = data.dayCab[k2] ? cabName(data.dayCab[k2]) : "Affecter un cabinet";
+          (function (kk) { chip.onclick = function () { cycleCab(kk); }; })(k2);
           var inp = document.createElement("input");
           inp.type = "number"; inp.inputMode = "decimal"; inp.min = "0"; inp.placeholder = "km";
           inp.value = data.kms[k2] != null ? data.kms[k2] : "";
@@ -265,7 +297,7 @@
           })(k2);
           var u = document.createElement("span");
           u.className = "u"; u.textContent = "km";
-          row.appendChild(lbl); row.appendChild(inp); row.appendChild(u);
+          row.appendChild(chip); row.appendChild(lbl); row.appendChild(inp); row.appendChild(u);
           list.appendChild(row);
         }
         if (!any) list.innerHTML = '<p class="empty">Cochez d\'abord des jours travaillés pour saisir les kilomètres.</p>';
@@ -316,6 +348,22 @@
         }
         html += '<tr class="total"><td>Total ' + y + '</td><td>' + totDays + '</td><td>' +
           totKm.toLocaleString("fr-FR") + '</td><td></td></tr></table>';
+        if (data.cabinets && data.cabinets.length) {
+          var cabCount = {}, noCab = 0;
+          for (var wk in data.worked) {
+            if (wk.indexOf(prefix) !== 0) continue;
+            var cid = data.dayCab[wk];
+            if (cid && cabName(cid)) cabCount[cid] = (cabCount[cid] || 0) + 1; else noCab++;
+          }
+          html += '<table class="rtable" style="margin-top:10px"><tr><th colspan="2">Jours travaillés par cabinet — ' + y + '</th></tr>';
+          for (var ci = 0; ci < data.cabinets.length; ci++) {
+            var cc = data.cabinets[ci];
+            var n = cabCount[cc.id] || 0;
+            html += '<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:' + CABCOLORS[ci % 7] + ';margin-right:6px;vertical-align:middle"></span>' + (cc.name || "Cabinet " + (ci + 1)) + '</td><td>' + n + ' jour' + (n > 1 ? "s" : "") + '</td></tr>';
+          }
+          if (noCab > 0) html += '<tr><td>Non affecté</td><td>' + noCab + ' jour' + (noCab > 1 ? "s" : "") + '</td></tr>';
+          html += '<tr class="total"><td>Total</td><td>' + totDays + ' jours</td></tr></table>';
+        }
         html += '<table class="rtable" style="margin-top:10px"><tr><th colspan="4">Forfait blanchisserie — prix unitaire TTC : ' + unit.toFixed(2).replace(".", ",") + ' €/jour</th></tr>';
         html += '<tr><th>Mois</th><th>Jours</th><th>Forfait brut</th><th>Forfait net</th></tr>';
         for (var li = 0; li < months.length; li++) {
@@ -500,7 +548,41 @@
 
       function openSettings() {
         document.getElementById("priceInput").value = data.price;
+        renderCabs();
         document.getElementById("settingsOverlay").classList.remove("hidden");
+      }
+      function renderCabs() {
+        var el = document.getElementById("cabList");
+        el.innerHTML = "";
+        for (var i = 0; i < data.cabinets.length; i++) {
+          (function (idx) {
+            var c = data.cabinets[idx];
+            var row = document.createElement("div");
+            row.style.cssText = "display:flex;gap:8px;align-items:center;margin:6px 0";
+            var dot = document.createElement("span");
+            dot.style.cssText = "width:22px;height:22px;border-radius:7px;flex:none;background:" + CABCOLORS[idx % 7];
+            var name = document.createElement("input");
+            name.type = "text"; name.value = c.name || ""; name.placeholder = "Nom du cabinet";
+            name.style.cssText = "flex:1;min-width:0;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px";
+            name.oninput = function () { c.name = this.value; saveData(); };
+            var del = document.createElement("button");
+            del.type = "button"; del.textContent = "✕";
+            del.style.cssText = "background:none;border:none;color:#ef4444;font-size:16px;cursor:pointer;padding:4px";
+            del.onclick = function () {
+              var id = data.cabinets[idx].id;
+              data.cabinets.splice(idx, 1);
+              for (var k in data.dayCab) if (data.dayCab[k] === id) delete data.dayCab[k];
+              saveData(); renderCabs(); render();
+            };
+            row.appendChild(dot); row.appendChild(name); row.appendChild(del);
+            el.appendChild(row);
+          })(i);
+        }
+      }
+      function addCabinet() {
+        if (data.cabinets.length >= 7) { alert("Sept cabinets au maximum."); return; }
+        data.cabinets.push({ id: "c" + Date.now(), name: "" });
+        saveData(); renderCabs();
       }
       function saveSettings() {
         data.price = document.getElementById("priceInput").value;
