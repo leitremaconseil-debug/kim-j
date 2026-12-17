@@ -1,4 +1,4 @@
-var CACHE = "suivi-jours-km-v10";
+var CACHE = "suivi-jours-km-v11";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-maskable.svg"];
 
 self.addEventListener("install", function (e) {
