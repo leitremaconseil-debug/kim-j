@@ -189,6 +189,7 @@
         <div class="line muted"><span>Forfait brut (jours × prix)</span><span id="fBrut"></span></div>
         <div class="line ded"><span>Abattement 30 %</span><span id="fAbat"></span></div>
         <div class="line total"><span>Forfait final net</span><span class="big" id="fNet"></span></div>
+        <p class="note" style="margin:12px 0 0">Le linge professionnel (blouses, serviettes, draps d'examen) est déductible même lavé à domicile : l'administration admet une évaluation par référence au tarif des blanchisseurs, avec mention mensuelle des calculs au livre-journal. L'abattement de 30 % retient 70 % du tarif de référence : il correspond au montant net (hors TVA et marge du blanchisseur) à saisir en comptabilité. <a href="https://bofip.impots.gouv.fr/bofip/4659-PGP.html/identifiant=BOI-BNC-BASE-40-60-30-20120912" target="_blank" rel="noopener" style="color:#074D75;font-weight:600">Règles officielles (BOFiP)</a></p>
         <button class="btn btn-dark" style="margin-top:12px" onclick="closeAll()">Fermer</button>
       </div>
     </div>
@@ -386,6 +387,7 @@
         html += '<tr class="total"><td>Forfait final net</td><td></td><td></td><td>' + (brut * 0.7).toFixed(2).replace(".", ",") + ' €</td></tr></table>';
         html += '<p class="rfoot">Document édité le ' + new Date().toLocaleDateString("fr-FR") +
           ' — cumul annuel : ' + totDays + ' jours travaillés, ' + totKm.toLocaleString("fr-FR") + ' km professionnels.</p>';
+        html += '<p class="rfoot">Forfait blanchisserie : évaluation par référence au tarif des blanchisseurs admise pour le linge professionnel lavé à domicile (BOI-BNC-BASE-40-60-30, § 370-380) ; conserver la trace mensuelle des calculs au livre-journal. Abattement de 30 % : le montant net (hors TVA et marge du blanchisseur, soit 60 à 70 % du tarif de référence) est seul à saisir en comptabilité. Vêtements civils exclus.</p>';
         ensureVehicles();
         var parcouruTot = odoTotal(y);
         if (parcouruTot > 0 || totKm > 0) {
