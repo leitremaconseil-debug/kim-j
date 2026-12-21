@@ -59,6 +59,7 @@ La mise à jour parvient aux utilisateurs installés : première ouverture = té
 
 - **v15** (21/12/2026) : bouton « Partager l'application » dans le panneau Paramétrage ; QR code (SVG statique, sans bibliothèque) pointant vers https://outils.leitrema.fr pour transmettre l'application d'un téléphone à l'autre.
 - **v16** (21/12/2026) : v16 abandonnée — le bouton 📲 ajouté dans l'en-tête dégradait l'affichage ; retour à la v15, le partage reste accessible depuis le panneau Paramétrage.
+- **v18** (21/12/2026) : défilement des panneaux — hauteur maximale à 92 vh et défilement vertical activé sur toutes les feuilles (Paramétrage notamment) ; correctif suite à signalement de Luc.
 
 - **v14** (21/12/2026) : boutons « Exporter mes données » / « Importer une sauvegarde » dans le panneau Paramétrage (sauvegarde JSON pour changement d'appareil) ; note réglementaire du forfait blanchissage dans le récapitulatif annuel ; libellés « Cabinets ».
 - **v13 et antérieures** : service worker, forfait blanchisserie, cabinets, relevé compteur, mode hors ligne.

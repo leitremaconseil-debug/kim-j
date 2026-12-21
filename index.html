@@ -52,7 +52,7 @@
       .fab { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #f1f5f9 70%, transparent); }
       .fab .inner { max-width: 480px; margin: 0 auto; }
       .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
-      .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 20px; }
+      .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 20px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
       .sheet h2 { margin: 0 0 14px; font-size: 18px; display: flex; justify-content: space-between; }
       .sheet h2 span { cursor: pointer; color: #94a3b8; font-weight: 400; }
       .sheet label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
