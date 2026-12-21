@@ -177,6 +177,12 @@
         <button type="button" class="btn btn-dark" style="margin-top:6px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="addCabinet()">＋ Ajouter un cabinet</button>
         <p class="note">Dans la liste des jours, touchez la pastille de couleur d'un jour travaillé pour l'affecter à un cabinet.</p>
         <button class="btn btn-dark" style="margin-top:4px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:13px" onclick="document.getElementById('settingsOverlay').classList.add('hidden');openOdo()">🚗 Relevé compteur (1er janvier / 31 décembre)</button>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-dark" style="flex:1;padding:8px 4px;font-size:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1" onclick="exportData()">⬇️ Exporter mes données</button>
+          <button class="btn btn-dark" style="flex:1;padding:8px 4px;font-size:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1" onclick="document.getElementById('importFile').click()">⬆️ Importer une sauvegarde</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(event)" />
+        <p class="note">Exportez vos données dans un fichier, puis restaurez-les sur un autre appareil (email, clé USB). Rien n'est envoyé sur internet. L'importation remplace les données de cet appareil.</p>
         <button class="btn btn-dark" style="margin-top:12px" onclick="saveSettings()">Enregistrer</button>
       </div>
     </div>
@@ -593,6 +599,33 @@
         data.cabinets.push({ id: "c" + Date.now(), name: "" });
         saveData(); renderCabs();
       }
+      function exportData() {
+        var raw = localStorage.getItem(KEY) || "{}";
+        var d = new Date(); var dj = d.toISOString().slice(0,10);
+        var blob = new Blob([raw], {type: "application/json"});
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "kim-j-sauvegarde-" + dj + ".json";
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }
+      function importData(ev) {
+        var f = ev.target.files[0]; if (!f) return;
+        var r = new FileReader();
+        r.onload = function() {
+          try {
+            var parsed = JSON.parse(r.result);
+            if (typeof parsed !== "object" || parsed === null) throw new Error("format");
+            if (!confirm("Cette importation remplace les données actuelles de cet appareil.\n\nContinuer ?")) return;
+            localStorage.setItem(KEY, r.result);
+            alert("Importation réussie. La page va se recharger.");
+            location.reload();
+          } catch (e) { alert("Impossible de lire ce fichier : sauvegarde invalide."); }
+        };
+        r.readAsText(f);
+        ev.target.value = "";
+      }
+
       function saveSettings() {
         data.price = document.getElementById("priceInput").value;
         saveData(); closeAll();
