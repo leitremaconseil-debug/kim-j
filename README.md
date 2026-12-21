@@ -20,6 +20,11 @@ Application web autonome (fichier HTML unique), sans compte, sans base de donné
 
 ## Installation (1 minute)
 
+<p align="center"><img src="qr.svg" alt="QR code vers Kim-J" width="180"/></p>
+
+<p align="center"><b>https://outils.leitrema.fr</b></p>
+
+
 Sur smartphone, ouvrez le lien dans Chrome ou Safari puis « Ajouter à l'écran d'accueil ». L'application fonctionne ensuite hors connexion (service worker).
 
 ## Confidentialité
@@ -38,6 +43,7 @@ Sur smartphone, ouvrez le lien dans Chrome ou Safari puis « Ajouter à l'écran
 | `icon.svg` / `icon-maskable.svg` | Icônes de l'application |
 | `logo.b64` | Logo encodé en base 64 |
 | `qr.py` | Génération du QR code de l'application |
+| `qr.svg` | QR code vers https://outils.leitrema.fr, affiché dans ce README |
 
 ## Déploiement
 
@@ -50,6 +56,9 @@ Le site est publié via **GitHub Pages**. Pour publier une mise à jour :
 La mise à jour parvient aux utilisateurs installés : première ouverture = téléchargement en arrière-plan, ouverture suivante = nouvelle version. Aucune donnée n'est perdue.
 
 ## Journal des versions
+
+- **v15** (21/12/2026) : bouton « Partager l'application » dans le panneau Paramétrage ; QR code (SVG statique, sans bibliothèque) pointant vers https://outils.leitrema.fr pour transmettre l'application d'un téléphone à l'autre.
+- **v16** (21/12/2026) : bouton 📲 dans l'en-tête ouvrant directement l'écran de partage (QR code), sans passer par le Paramétrage.
 
 - **v14** (21/12/2026) : boutons « Exporter mes données » / « Importer une sauvegarde » dans le panneau Paramétrage (sauvegarde JSON pour changement d'appareil) ; note réglementaire du forfait blanchissage dans le récapitulatif annuel ; libellés « Cabinets ».
 - **v13 et antérieures** : service worker, forfait blanchisserie, cabinets, relevé compteur, mode hors ligne.
